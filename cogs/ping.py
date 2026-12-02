@@ -59,7 +59,8 @@ class Ping(commands.Cog):
 
         uptime = fmt_uptime(int(time.time() - self.start_time))
         guilds = len(self.bot.guilds)
-        users = sum(g.member_count or 0 for g in self.bot.guilds)
+        humans = {m.id for g in self.bot.guilds for m in g.members if not m.bot}
+        users = len(humans)
 
         embed = discord.Embed(
             title="🏓 Pong!",
