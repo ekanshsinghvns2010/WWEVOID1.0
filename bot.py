@@ -13,6 +13,7 @@ if not TOKEN:
 class WWEDex(commands.Bot):
     def __init__(self):
         intents = discord.Intents.default()
+        intents.members = True
         super().__init__(command_prefix=commands.when_mentioned, intents=intents)
 
     async def setup_hook(self):
