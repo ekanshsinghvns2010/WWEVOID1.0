@@ -1,5 +1,4 @@
 import asyncio
-import platform
 import time
 
 import discord
@@ -7,102 +6,97 @@ import psutil
 from discord import app_commands
 from discord.ext import commands
 
+BOT_NAME = "WWE VOID"
 
-def bar(percent: float, length: int = 10) -> str:
-    filled = round(percent / 100 * length)
-    return "▰" * filled + "▱" * (length - filled)
+EMOJIS = {
+    "ping": "🏓",
+    "api": "📡",
+    "uptime": "⏱️",
+    "cpu": "🖥️",
+    "memory": "💾",
+    "commands": "📊",
+    "servers": "🏠",
+    "users": "👥",
+    "lib": "🐍",
+}
 
 
-def fmt_uptime(seconds: int) -> str:
-    d, rem = divmod(seconds, 86400)
-    h, rem = divmod(rem, 3600)
-    m, s = divmod(rem, 60)
+def format_uptime(seconds: int) -> str:
+    days, seconds = divmod(seconds, 86400)
+    hours, seconds = divmod(seconds, 3600)
+    minutes, seconds = divmod(seconds, 60)
+
     parts = []
-    if d:
-        parts.append(f"{d}d")
-    if h:
-        parts.append(f"{h}h")
-    if m:
-        parts.append(f"{m}m")
-    parts.append(f"{s}s")
+    if days:
+        parts.append(f"{days}d")
+    if hours:
+        parts.append(f"{hours}h")
+    if minutes:
+        parts.append(f"{minutes}m")
+    parts.append(f"{seconds}s")
     return " ".join(parts)
 
 
-def latency_status(ms: int) -> tuple[str, discord.Colour]:
-    if ms < 100:
-        return "🟢 Excellent", discord.Colour.green()
-    if ms < 250:
-        return "🟡 Good", discord.Colour.gold()
-    return "🔴 Slow", discord.Colour.red()
+def status_colour(ms: int) -> discord.Colour:
+    if ms < 150:
+        return discord.Colour.green()
+    if ms < 300:
+        return discord.Colour.gold()
+    return discord.Colour.red()
 
 
 class Ping(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self.start_time = time.time()
         self.process = psutil.Process()
+        self.process.cpu_percent(None)  # prime the counter
+        self.commands_used = 0
 
-    @app_commands.command(name="ping", description="Check bot latency and system stats")
+    @commands.Cog.listener()
+    async def on_app_command_completion(
+        self, interaction: discord.Interaction, command
+    ):
+        self.commands_used += 1
+
+    @app_commands.command(name="ping", description="Show WWE VOID's live system status")
     async def ping(self, interaction: discord.Interaction):
-        # Measure API round-trip
+        # API round-trip
         t0 = time.perf_counter()
         await interaction.response.defer()
         api_ms = round((time.perf_counter() - t0) * 1000)
 
         ws_ms = round(self.bot.latency * 1000)
-        status, colour = latency_status(max(ws_ms, api_ms))
 
-        # CPU (sampled off the event loop so the bot doesn't freeze)
-        cpu = await asyncio.to_thread(psutil.cpu_percent, 0.5)
-        ram = psutil.virtual_memory()
-        bot_mem = self.process.memory_info().rss / 1024 / 1024
+        # Bot's own CPU, measured over a short window
+        await asyncio.sleep(0.5)
+        cpu = min(self.process.cpu_percent(None), 100)
 
-        uptime = fmt_uptime(int(time.time() - self.start_time))
-        guilds = len(self.bot.guilds)
-        humans = {m.id for g in self.bot.guilds for m in g.members if not m.bot}
-        users = len(humans)
+        memory_mb = self.process.memory_info().rss / (1024 * 1024)
+        uptime = int(time.time() - self.process.create_time())
+
+        servers = len(self.bot.guilds)
+        users = len({m.id for g in self.bot.guilds for m in g.members if not m.bot})
 
         embed = discord.Embed(
-            title="🏓 Pong!",
-            description=f"**Status:** {status}",
-            colour=colour,
+            title=f"{EMOJIS['ping']} {BOT_NAME} • System Status",
+            description=f"Live statistics for {BOT_NAME}.",
+            colour=status_colour(max(ws_ms, api_ms)),
             timestamp=discord.utils.utcnow(),
         )
-        embed.set_thumbnail(url=self.bot.user.display_avatar.url)
 
-        embed.add_field(
-            name="📡 Latency",
-            value=f"```WebSocket: {ws_ms}ms\nAPI:       {api_ms}ms```",
-            inline=False,
-        )
-        embed.add_field(
-            name="🖥️ CPU",
-            value=f"`{bar(cpu)}` {cpu:.1f}%",
-            inline=True,
-        )
-        embed.add_field(
-            name="💾 RAM",
-            value=f"`{bar(ram.percent)}` {ram.percent:.1f}%\n"
-                  f"{ram.used / 1024**3:.2f} / {ram.total / 1024**3:.2f} GB",
-            inline=True,
-        )
-        embed.add_field(
-            name="🤖 Bot Memory",
-            value=f"{bot_mem:.1f} MB",
-            inline=True,
-        )
-        embed.add_field(name="⏱️ Uptime", value=uptime, inline=True)
-        embed.add_field(name="🌐 Servers", value=f"{guilds:,}", inline=True)
-        embed.add_field(name="👥 Users", value=f"{users:,}", inline=True)
-        embed.add_field(
-            name="⚙️ Versions",
-            value=f"Python `{platform.python_version()}` • discord.py `{discord.__version__}`",
-            inline=False,
-        )
-        embed.set_footer(
-            text=f"Requested by {interaction.user.display_name}",
-            icon_url=interaction.user.display_avatar.url,
-        )
+        embed.add_field(name=f"{EMOJIS['ping']} Gateway Latency", value=f"`{ws_ms} ms`", inline=True)
+        embed.add_field(name=f"{EMOJIS['api']} API Latency", value=f"`{api_ms} ms`", inline=True)
+        embed.add_field(name=f"{EMOJIS['uptime']} Uptime", value=f"`{format_uptime(uptime)}`", inline=True)
+
+        embed.add_field(name=f"{EMOJIS['cpu']} CPU Usage", value=f"`{cpu:.1f}%`", inline=True)
+        embed.add_field(name=f"{EMOJIS['memory']} Memory Usage", value=f"`{memory_mb:.1f} MB`", inline=True)
+        embed.add_field(name=f"{EMOJIS['commands']} Commands Used", value=f"`{self.commands_used}` since restart", inline=True)
+
+        embed.add_field(name=f"{EMOJIS['servers']} Servers", value=f"`{servers:,}`", inline=True)
+        embed.add_field(name=f"{EMOJIS['users']} Users", value=f"`{users:,}`", inline=True)
+        embed.add_field(name=f"{EMOJIS['lib']} discord.py", value=f"`{discord.__version__}`", inline=True)
+
+        embed.set_footer(text=BOT_NAME)
 
         await interaction.followup.send(embed=embed)
 
