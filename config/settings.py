@@ -2,7 +2,7 @@ BOT_NAME = "WWE VOID"
 EMBED_COLOUR = 0x804BBE
 
 CURRENCY_NAME = "VOID Coins"
-CURRENCY_EMOJI = "<:voidcoin:1578408125738913923>"  # TODO: replace with your custom emoji, e.g. "<:voidcoin:123456789012345678>"
+CURRENCY_EMOJI = "<:voidcoin:1578425962222198915>"  # TODO: replace with your custom emoji, e.g. "<:voidcoin:123456789012345678>"
 
 # Higher weight = spawns more often
 RARITIES = {
