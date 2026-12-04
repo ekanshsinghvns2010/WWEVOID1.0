@@ -13,3 +13,12 @@ RARITIES = {
 }
 
 SPAWN_MESSAGE_THRESHOLD = 20  # chat messages before a card spawns
+
+# Wrestler rank (3rd number in wrestlers.py): lower = bigger star.
+# A wrestler gets the first rarity whose max rank they fit under.
+RARITY_BY_RANK = [
+    (2.0, "legendary"),
+    (5.0, "epic"),
+    (10.0, "rare"),
+    (float("inf"), "common"),
+]
