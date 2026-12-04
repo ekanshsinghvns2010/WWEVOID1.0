@@ -525,4 +525,3 @@ WRESTLERS = [
     ('Zeus', 'Human Wrecking Machine', 6.5, 450, 380, 'Power star'),
     ('Zoey Stark', 'Hunter', 4.5, 350, 360, 'Athletic competitor'),
 ]
-    ]
